@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Student;
+use App\Models\Course;
 use Illuminate\Http\Request;
 
 class StudentController extends Controller
@@ -12,7 +13,7 @@ class StudentController extends Controller
      */
     public function index()
     {
-        $students = Student::all();
+        $students = Student::with('courses')->get();
         return view('students.index', compact('students'));
     }
 
@@ -21,7 +22,8 @@ class StudentController extends Controller
      */
     public function create()
     {
-        return view('students.create');
+        $courses = Course::all();
+        return view('students.create', compact('courses'));
     }
 
     /**
@@ -33,9 +35,12 @@ class StudentController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:students,email',
             'age' => 'required|integer|min:1|max:100',
+            'courses' => 'required|array', 
         ]);
 
-        Student::create($request->all());
+        $student = Student::create($request->only('name', 'email', 'age'));
+
+        $student->courses()->attach($request->courses);
 
         return redirect()->route('students.index')->with('success', 'Student created successfully!');
     }
@@ -45,6 +50,7 @@ class StudentController extends Controller
      */
     public function show(Student $student)
     {
+        $student->load('courses');
         return view('students.show', compact('student'));
     }
 
@@ -53,7 +59,9 @@ class StudentController extends Controller
      */
     public function edit(Student $student)
     {
-        return view('students.edit', compact('student'));
+        $courses = Course::all();
+        $student->load('courses');
+        return view('students.edit', compact('student', 'courses'));
     }
 
     /**
@@ -65,9 +73,12 @@ class StudentController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:students,email,' . $student->id,
             'age' => 'required|integer|min:1|max:100',
+            'courses' => 'required|array',
         ]);
 
-        $student->update($request->all());
+        $student->update($request->only('name', 'email', 'age'));
+
+        $student->courses()->sync($request->courses); 
 
         return redirect()->route('students.index')->with('success', 'Student updated successfully!');
     }
@@ -77,6 +88,7 @@ class StudentController extends Controller
      */
     public function destroy(Student $student)
     {
+        $student->courses()->detach(); 
         $student->delete();
 
         return redirect()->route('students.index')->with('success', 'Student deleted successfully!');

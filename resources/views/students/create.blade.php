@@ -28,6 +28,18 @@
         <label>Age:</label>
         <input type="number" name="age" class="form-control" value="{{ old('age') }}" required>
     </div>
+    <label>Select Courses:</label>
+@foreach ($courses as $course)
+    <div>
+        <input 
+            type="checkbox" 
+            name="courses[]" 
+            value="{{ $course->id }}"
+            {{ isset($student) && $student->courses->contains($course->id) ? 'checked' : '' }}
+        >
+        {{ $course->name }}
+    </div>
+@endforeach
     <button type="submit" class="btn btn-success">Create</button>
     <a href="{{ route('students.index') }}" class="btn btn-secondary">Cancel</a>
 </form>
